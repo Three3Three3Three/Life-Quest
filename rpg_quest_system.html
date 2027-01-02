@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>冒險者公會｜任務管理</title>
+<style>
+:root{--bg:#10131b;--panel:#1a2030;--panel2:#222b3d;--line:#354158;--gold:#e7b85c;--text:#edf1f7;--muted:#9ba8bb;--green:#73c99b;--red:#e47d7d}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#202b40 0,#10131b 55%);color:var(--text);font-family:system-ui,"Microsoft JhengHei",sans-serif;min-height:100vh}
+.wrap{max-width:1100px;margin:auto;padding:28px 18px 60px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:24px}
+.brand{display:flex;align-items:center;gap:14px}.crest{width:52px;height:52px;border:1px solid var(--gold);color:var(--gold);display:grid;place-items:center;font-size:26px;border-radius:12px;background:#302a20}
+h1{font-size:25px;margin:0;letter-spacing:2px}.sub{color:var(--muted);font-size:13px;margin-top:4px}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);border-radius:8px;padding:10px 14px;color:var(--text);background:var(--panel2);transition:.15s}button:hover{filter:brightness(1.18);transform:translateY(-1px)}
+.primary{background:linear-gradient(135deg,#e9c477,#bd8738);color:#20190e;border:0;font-weight:750}.danger{color:#ffaaaa;border-color:#75434b;background:#39242b}.ghost{background:transparent}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}.stat,.panel{background:linear-gradient(145deg,#1d2637,#171d2b);border:1px solid var(--line);border-radius:12px}
+.stat{padding:15px 17px}.stat-label{font-size:12px;color:var(--muted)}.stat-num{font-size:26px;font-weight:750;margin-top:5px}.gold{color:var(--gold)}.green{color:var(--green)}
+.layout{display:grid;grid-template-columns:1fr 330px;gap:16px;align-items:start}.panel{padding:18px}.panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:15px}.panel h2{font-size:16px;margin:0;letter-spacing:1px}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.filters select,.filters input,.field input,.field textarea,.field select{background:#111827;border:1px solid var(--line);border-radius:7px;color:var(--text);padding:10px;width:100%;font:inherit;outline:none}.filters input{flex:1;min-width:150px}.filters select{width:auto;min-width:125px}
+.quest-list{display:grid;gap:10px}.quest{background:#151d2b;border:1px solid #303c52;border-radius:9px;padding:13px;display:grid;grid-template-columns:22px 1fr auto;gap:11px;align-items:start}.quest.done{opacity:.58}.quest.done .qtitle{text-decoration:line-through}.check{width:19px;height:19px;accent-color:var(--green);margin-top:3px;cursor:pointer}.qtitle{font-weight:700;margin-bottom:5px}.qdesc{color:var(--muted);font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}.meta{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px;align-items:center}.tag{font-size:11px;padding:3px 8px;border-radius:20px;background:#2b3549;color:#cbd5e1}.reward{color:var(--gold);font-size:12px}.qactions{display:flex;gap:6px}.qactions button{padding:6px 9px;font-size:12px}
+.empty{text-align:center;color:var(--muted);padding:35px 10px;border:1px dashed var(--line);border-radius:9px}.empty .symbol{font-size:30px;margin-bottom:8px}
+.form-grid{display:grid;gap:12px}.field label{display:block;color:#c4cedd;font-size:12px;margin-bottom:6px}.field textarea{min-height:80px;resize:vertical}.field-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.form-actions{display:flex;gap:8px;margin-top:5px}.form-actions button{flex:1}
+.note{color:var(--muted);font-size:11px;line-height:1.6;margin-top:14px}.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#26364a;border:1px solid #536984;padding:10px 16px;border-radius:9px;opacity:0;pointer-events:none;transition:.2s}.toast.show{opacity:1}
+@media(max-width:780px){.layout{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.top{align-items:flex-start;flex-direction:column}.qactions{flex-direction:column}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><div class="crest">⚔</div><div><h1>冒險者公會</h1><div class="sub">QUEST BOARD · 任務管理系統</div></div></div>
+    <button class="ghost" id="resetDemo">↻ 重設範例任務</button>
+  </header>
+  <section class="stats">
+    <div class="stat"><div class="stat-label">全部任務</div><div class="stat-num" id="total">0</div></div>
+    <div class="stat"><div class="stat-label">進行中</div><div class="stat-num gold" id="active">0</div></div>
+    <div class="stat"><div class="stat-label">已完成</div><div class="stat-num green" id="completed">0</div></div>
+    <div class="stat"><div class="stat-label">完成率</div><div class="stat-num" id="rate">0%</div></div>
+  </section>
+  <main class="layout">
+    <section class="panel">
+      <div class="panel-head"><h2>📜 任務公告欄</h2><span class="sub" id="showing"></span></div>
+      <div class="filters">
+        <input id="search" placeholder="搜尋任務名稱或內容…">
+        <select id="categoryFilter"><option value="全部">全部分類</option><option>主線</option><option>支線</option><option>每日</option><option>討伐</option><option>收集</option><option>其他</option></select>
+        <select id="statusFilter"><option value="全部">全部狀態</option><option value="active">進行中</option><option value="done">已完成</option></select>
+      </div>
+      <div class="quest-list" id="questList"></div>
+    </section>
+    <aside class="panel">
+      <div class="panel-head"><h2 id="formTitle">✦ 發布新任務</h2></div>
+      <form id="questForm" class="form-grid">
+        <div class="field"><label for="title">任務名稱 *</label><input id="title" maxlength="60" placeholder="例如：討伐森林哥布林" required></div>
+        <div class="field"><label for="description">任務描述</label><textarea id="description" maxlength="500" placeholder="輸入任務目標、地點或注意事項…"></textarea></div>
+        <div class="field-row">
+          <div class="field"><label for="category">任務分類</label><select id="category"><option>主線</option><option>支線</option><option>每日</option><option>討伐</option><option>收集</option><option>其他</option></select></div>
+          <div class="field"><label for="difficulty">難度</label><select id="difficulty"><option>簡單</option><option selected>普通</option><option>困難</option><option>極難</option></select></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label for="reward">經驗值 EXP</label><input id="reward" type="number" min="0" max="999999" value="100"></div>
+          <div class="field"><label for="deadline">期限（選填）</label><input id="deadline" type="date"></div>
+        </div>
+        <div class="form-actions"><button class="primary" type="submit" id="saveBtn">＋ 新增任務</button><button type="button" id="cancelEdit" style="display:none">取消</button></div>
+      </form>
+      <div class="note">任務資料會自動儲存在目前瀏覽器。相同瀏覽器與裝置重新開啟網頁後，資料仍會保留。清除瀏覽器網站資料可能會一併刪除任務。</div>
+    </aside>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const STORAGE_KEY='adventurer_guild_quests_v1';
+const demo=[
+ {id:'demo1',title:'調查迷霧森林',description:'前往森林深處調查異常霧氣的來源，並回報公會。',category:'主線',difficulty:'普通',reward:300,deadline:'',done:false,created:Date.now()},
+ {id:'demo2',title:'收集藥草',description:'收集 5 株治療藥草，交給村莊的藥劑師。',category:'收集',difficulty:'簡單',reward:80,deadline:'',done:false,created:Date.now()},
+ {id:'demo3',title:'擊退哥布林',description:'清除村莊北方道路附近的哥布林。',category:'討伐',difficulty:'困難',reward:220,deadline:'',done:true,created:Date.now()}
+];
+let quests=load(),editingId=null;
+function load(){try{const data=JSON.parse(localStorage.getItem(STORAGE_KEY));return Array.isArray(data)?data:demo.slice()}catch{return demo.slice()}}
+function save(){localStorage.setItem(STORAGE_KEY,JSON.stringify(quests))}
+const $=id=>document.getElementById(id);
+function escapeHTML(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1900)}
+function render(){
+ const total=quests.length,done=quests.filter(q=>q.done).length;
+ $('total').textContent=total;$('active').textContent=total-done;$('completed').textContent=done;$('rate').textContent=total?Math.round(done/total*100)+'%':'0%';
+ const term=$('search').value.trim().toLowerCase(),cat=$('categoryFilter').value,status=$('statusFilter').value;
+ const filtered=quests.filter(q=>(cat==='全部'||q.category===cat)&&(status==='全部'||(status==='done'?q.done:!q.done))&&(!term||(q.title+' '+q.description).toLowerCase().includes(term))).sort((a,b)=>Number(a.done)-Number(b.done)||b.created-a.created);
+ $('showing').textContent=`顯示 ${filtered.length} / ${total} 筆`;
+ if(!filtered.length){$('questList').innerHTML='<div class="empty"><div class="symbol">🗺️</div>目前沒有符合條件的任務</div>';return}
+ $('questList').innerHTML=filtered.map(q=>`<article class="quest ${q.done?'done':''}">
+ <input class="check" type="checkbox" aria-label="完成任務" data-action="toggle" data-id="${escapeHTML(q.id)}" ${q.done?'checked':''}>
+ <div><div class="qtitle">${escapeHTML(q.title)}</div><div class="qdesc">${escapeHTML(q.description||'沒有任務描述')}</div>
+ <div class="meta"><span class="tag">${escapeHTML(q.category)}</span><span class="tag">${escapeHTML(q.difficulty)}</span><span class="reward">✧ ${Number(q.reward)||0} EXP</span>${q.deadline?`<span class="tag">期限：${escapeHTML(q.deadline)}</span>`:''}<span class="tag">${q.done?'已完成':'進行中'}</span></div></div>
+ <div class="qactions"><button data-action="edit" data-id="${escapeHTML(q.id)}">編輯</button><button class="danger" data-action="delete" data-id="${escapeHTML(q.id)}">刪除</button></div>
+ </article>`).join('');
+}
+function resetForm(){editingId=null;$('questForm').reset();$('reward').value=100;$('formTitle').textContent='✦ 發布新任務';$('saveBtn').textContent='＋ 新增任務';$('cancelEdit').style.display='none'}
+$('questForm').addEventListener('submit',e=>{
+ e.preventDefault();const title=$('title').value.trim();if(!title)return;
+ const data={title,description:$('description').value.trim(),category:$('category').value,difficulty:$('difficulty').value,reward:Math.max(0,Number($('reward').value)||0),deadline:$('deadline').value};
+ if(editingId){const q=quests.find(x=>x.id===editingId);if(q)Object.assign(q,data);toast('任務已更新')}
+ else{quests.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),...data,done:false,created:Date.now()});toast('新任務已發布')}
+ save();resetForm();render();
+});
+$('cancelEdit').addEventListener('click',resetForm);
+$('questList').addEventListener('click',e=>{
+ const btn=e.target.closest('[data-action]');if(!btn||btn.type==='checkbox')return;
+ const {action,id}=btn.dataset,q=quests.find(x=>x.id===id);if(!q)return;
+ if(action==='edit'){
+  editingId=id;$('title').value=q.title;$('description').value=q.description;$('category').value=q.category;$('difficulty').value=q.difficulty;$('reward').value=q.reward;$('deadline').value=q.deadline||'';
+  $('formTitle').textContent='✎ 編輯任務';$('saveBtn').textContent='儲存修改';$('cancelEdit').style.display='block';$('title').focus();
+ }else if(action==='delete'&&confirm(`確定刪除任務「${q.title}」？`)){
+  quests=quests.filter(x=>x.id!==id);if(editingId===id)resetForm();save();render();toast('任務已刪除');
+ }
+});
+$('questList').addEventListener('change',e=>{
+ const el=e.target.closest('[data-action="toggle"]');if(!el)return;const q=quests.find(x=>x.id===el.dataset.id);if(!q)return;
+ q.done=el.checked;save();render();toast(q.done?'任務完成！':'已恢復為進行中');
+});
+['search','categoryFilter','statusFilter'].forEach(id=>$(id).addEventListener(id==='search'?'input':'change',render));
+$('resetDemo').addEventListener('click',()=>{if(confirm('這會以範例任務取代目前所有任務，確定嗎？')){quests=demo.map(q=>({...q,id:crypto.randomUUID?crypto.randomUUID():String(Date.now()+Math.random())}));save();resetForm();render();toast('已載入範例任務')}});
+render();
+</script>
+</body>
+</html>
